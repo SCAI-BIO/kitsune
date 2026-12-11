@@ -1,8 +1,8 @@
 export const environment = {
-  openApiUrl: 'https://api.kitsune.scai.fraunhofer.de',
-  cdmApiUrl: 'https://api.cdm.kitsune.scai.fraunhofer.de',
+  openApiUrl: 'http://delorean.scai.fraunhofer.de:5001',
+  cdmApiUrl: 'http://delorean.scai.fraunhofer.de:8000',
   keycloak: {
-    url: 'https://auth.bio.scai.fraunhofer.de/auth',
+    url: 'http://delorean.scai.fraunhofer.de:8080',
     realm: 'scai',
     clientId: 'kitsune',
   },
