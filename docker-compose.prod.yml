@@ -1,0 +1,110 @@
+x-postgres-env: &postgres-env
+  POSTGRES_USER: "${POSTGRES_USER:?Set POSTGRES_USER in .env}"
+  POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+  POSTGRES_DB: "${POSTGRES_DB:?Set POSTGRES_DB in .env}"
+
+x-cdm-postgres-env: &cdm-postgres-env
+  POSTGRES_USER: "${CDM_POSTGRES_USER:?Set CDM_POSTGRES_USER in .env}"
+  POSTGRES_PASSWORD: "${CDM_POSTGRES_PASSWORD:?Set CDM_POSTGRES_PASSWORD in .env}"
+  POSTGRES_DB: "${CDM_POSTGRES_DB:?Set CDM_POSTGRES_DB in .env}"
+
+x-postgres-healthcheck: &postgres-healthcheck
+  test:
+    [
+      "CMD-SHELL",
+      'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+    ]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+
+services:
+  frontend:
+    image: kitsune-client:prod
+    build:
+      context: ./client
+      dockerfile: Dockerfile.prod
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+      - cdm-backend
+    restart: unless-stopped
+
+  backend:
+    image: kitsune-api:prod
+    build: ./api
+    environment:
+      <<: *postgres-env
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "15432"
+      KEYCLOAK_URL: "${KEYCLOAK_URL:?Set KEYCLOAK_URL in .env}"
+      KEYCLOAK_REALM: "${KEYCLOAK_REALM:?Set KEYCLOAK_REALM in .env}"
+      KEYCLOAK_CLIENT_ID: "${KEYCLOAK_CLIENT_ID:?Set KEYCLOAK_CLIENT_ID in .env}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:?Set a JSON array of frontend origins in .env}"
+      OLLAMA_URL: http://ollama:11434
+      MODEL_NAME: "${MODEL_NAME:-nomic-embed-text}"
+      HF_KEY: "${HF_KEY:-}"
+    ports:
+      - "5001:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    restart: unless-stopped
+
+  cdm-backend:
+    image: ghcr.io/scai-bio/cdm-api:latest
+    environment:
+      <<: *cdm-postgres-env
+      POSTGRES_HOST: cdm-postgres
+      POSTGRES_PORT: "15433"
+    ports:
+      - "8000:80"
+    depends_on:
+      cdm-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    command: ["postgres", "-p", "15432"]
+    environment:
+      <<: *postgres-env
+      PGPORT: "15432"
+      PGDATA: /var/lib/postgresql/17/docker/data/pgdata
+    ports:
+      - "15432:15432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/17/docker/data
+    healthcheck: *postgres-healthcheck
+    restart: unless-stopped
+
+  cdm-postgres:
+    image: postgres:17
+    command: ["postgres", "-p", "15433"]
+    environment:
+      <<: *cdm-postgres-env
+      PGPORT: "15433"
+      PGDATA: /var/lib/postgresql/17/docker/data/pgdata
+    ports:
+      - "15433:15433"
+    volumes:
+      - cdm-postgres-data:/var/lib/postgresql/17/docker/data
+    healthcheck: *postgres-healthcheck
+    restart: unless-stopped
+
+  ollama:
+    image: kitsune-ollama:prod
+    build: ./ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  cdm-postgres-data:
+  ollama-data:
