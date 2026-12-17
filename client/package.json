@@ -34,7 +34,7 @@
     "d3": "^7.9.2",
     "keycloak-angular": "^22.0.0",
     "keycloak-js": "^26.2.5",
-    "papaparse": "^5.7.1",
+    "papaparse": "^5.7.2",
     "rxjs": "^7.8.2",
     "tslib": "^2.9.1",
     "uuid": "^14.0.3"
@@ -45,7 +45,7 @@
     "@angular/compiler-cli": "^22.3.3",
     "@eslint/js": "^10.0.1",
     "@types/d3": "^7.4.3",
-    "@types/papaparse": "^5.5.2",
+    "@types/papaparse": "^5.5.3",
     "@vitest/browser-playwright": "^5.1.2",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.17.0",
