@@ -26,7 +26,7 @@ classifiers = [
 
 dependencies = [
     "datastew>=1.0.4",
-    "fastapi[standard]>=0.168.5",
+    "fastapi[standard]>=0.169.0",
     "pydantic-settings>=2.16.4",
     "pyjwt[crypto]>=2.15.1",
 ]
